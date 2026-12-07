@@ -271,7 +271,7 @@ maximum suffix sum, and then the maximum subarray sum is either the maximum
 subarray sum of one of the two parts, or the maximum suffix sum of the left part
 plus the maximum prefix sum of the right part. I believe that derivation gives a
 much clearer intuition for how the monoid works, but it is much less clear why
-it actually works.
+it actually is a monoid.
 
 I think it is also interesting to think about what else this approach could be
 applied to. I believe it does not apply to much, since you need to exploit a
