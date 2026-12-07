@@ -200,7 +200,7 @@ using the monoid composition rule.
 Applying the rule to two pairs of affine functions gives
 
 $$\begin{aligned}
-(f_{a_1,c_1}, f_{b_1,d_1}) \bowtie (f_{a_2,c_2}, f_{b_2,d_2})
+&\phantom{=} (f_{a_1,c_1}, f_{b_1,d_1}) \bowtie (f_{a_2,c_2}, f_{b_2,d_2}) \\
 &= (f_{a_1,c_1} \otimes f_{a_2,c_2},\; f_{b_1,d_1} \oplus f_{a_1,c_1} \otimes f_{b_2,d_2}) \\
 &= (f_{a_2,c_2} \circ f_{a_1,c_1},\; f_{b_1,d_1} \oplus (f_{b_2,d_2} \circ f_{a_1,c_1})) \\
 &= (f_{a_1 + a_2,\, \max\{c_2,\, c_1 + a_2\}},\; f_{b_1,d_1} \oplus f_{a_1 + b_2,\, \max\{d_2,\, c_1 + b_2\}}) \\
@@ -222,8 +222,11 @@ where the third step rearranges the terms, since $\max$ is associative and
 commutative, and the fourth step uses that $+$ distributes over $\max$. Writing
 each pair of functions as the four numbers $(a, c, b, d)$, the monoid is
 
-$$(a_1, c_1, b_1, d_1) \bowtie (a_2, c_2, b_2, d_2) = (a_1 + a_2,\;
-\max\{c_2,\, c_1 + a_2\},\; \max\{b_1,\, a_1 + b_2\},\; \max\{d_1,\, d_2,\, c_1 + b_2\}).$$
+$$
+(a_1, c_1, b_1, d_1) \bowtie (a_2, c_2, b_2, d_2) \\
+= \\
+(a_1 + a_2,\; \max\{c_2,\, c_1 + a_2\},\; \max\{b_1,\, a_1 + b_2\},\;
+\max\{d_1,\, d_2,\, c_1 + b_2\}). $$
 
 The neutral element is $(1, 0) = (f_{0,-\infty}, f_{-\infty,-\infty}) = (0,
 -\infty, -\infty, -\infty)$, each input element $x$ becomes $(f_{x,x}, f_{x,x})
