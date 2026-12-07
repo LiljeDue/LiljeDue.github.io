@@ -47,7 +47,8 @@ algorithm in a data-parallel functional language like Futhark. Futhark has no
 
 ```
 def kadane (xs: []i32) : i32 =
-  reduce i32.max (-i32.inf) (scan (\s x -> i32.max s 0 + x) (-i32.inf) xs)
+  let ys = scan (\s x -> i32.max s 0 + x) (-i32.inf) xs
+  in reduce i32.max (-i32.inf) ys
 ```
 
 But wait a second: Futhark will try to parallelize `reduce` and `scan`, whereas
