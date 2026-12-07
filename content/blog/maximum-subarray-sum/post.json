@@ -1,5 +1,5 @@
 {
-  "title": "A Straightforward Derivation of the Maximum Subarray Sum Monoid",
+  "title": "From Sequential to Parallel Maximum Subarray Sum",
   "date": "2026-12-07",
   "author": "Lilje Henrich Due",
   "description": "Turning a sequential algorithm into a parallel one often seems to require a clever insight. This post shows how the maximum subarray sum monoid can instead be derived, step by step, from its sequential definition."
