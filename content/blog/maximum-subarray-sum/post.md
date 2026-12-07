@@ -26,8 +26,8 @@ input:  [ -2,  1, -3,  4, -1,  2,  1, -5,  4 ]
                        4 + (-1) + 2 + 1 = 6
 ```
 
-To solve the problem we can solve it using Kadane's algorithm  written in a
-C-style pseudocode.
+We can solve the problem with Kadane's algorithm, here written in C-style
+pseudocode:
 
 ```
 int kadane_nonempty(int xs[], int n) {
@@ -42,11 +42,12 @@ int kadane_nonempty(int xs[], int n) {
 ```
 
 This also reads the input only once, but it is sequential. We can also write the
-algorithm in a data-parallel functional language like Futhark:
+algorithm in a data-parallel functional language like Futhark. Futhark has no
+`-i32.inf`, but we pretend it does, to keep the code close to the math:
 
-```futhark
+```
 def kadane (xs: []i32) : i32 =
-  reduce i32.max i32.lowest (scan (\s x -> i32.max s 0 + x) i32.lowest xs)
+  reduce i32.max (-i32.inf) (scan (\s x -> i32.max s 0 + x) (-i32.inf) xs)
 ```
 
 But wait a second: Futhark will try to parallelize `reduce` and `scan`, whereas
@@ -72,21 +73,25 @@ is not associative:
 
 $$(3 \star -5) \star 0 = 0 \neq 3 = 3 \star (-5 \star 0),$$
 
-and $-\infty$ is only a left identity, since $s \star -\infty = -\infty \neq s$.
-So the scan is invalid, and no choice of neutral element can save it.
+and $-\infty$ is only a left identity, since $s \star -\infty = -\infty \neq s$
+for finite $s$. So the scan is invalid, and no choice of neutral element can
+save it.
 
 The trick is to stop scanning over numbers and scan over functions instead. Let
 the input be the sequence $x_1, x_2, \dots, x_n$. For a fixed element $x$, the
-step $s \star x$ is a function of the state $s$, and since $\max\{s, 0\} + x =
-\max\{s + x,\; x\}$ it is an affine function in the tropical semiring, where
-$\max$ plays the role of $+$ and $+$ plays the role of $\cdot$. In ordinary
-arithmetic an affine function is $\lambda s.~a \cdot s + c$; in the tropical
-semiring it becomes
+step $s \star x = \max\{s, 0\} + x$ is a function of the state $s$. In the
+tropical semiring, where $\max$ plays the role of $+$ and $+$ plays the role of
+$\cdot$, the number $0$ plays the role of $1$, so the step is the tropical
+version of $(s + 1) \cdot x = x \cdot s + x$. Multiplying out the same way,
+using that $+$ distributes over $\max$, gives $\max\{s, 0\} + x = \max\{s + x,\;
+x\}$. In ordinary arithmetic an affine function is $\lambda s.~a \cdot s + c$;
+in the tropical semiring it becomes
 
 $$f_{a,c}(s) = \max\{s + a,\; c\}.$$
 
-The step for element $x$ is $f_{x,x}$, the identity is $f_{0,-\infty}$, and
-Kadane's state after the first $k$ elements is
+So the step for element $x$ is the affine function $f_{x,x}$, with $a = x$ and
+$c = x$. The identity is $f_{0,-\infty}$, and Kadane's state after the first $k$
+elements is
 
 $$s_k = (f_{x_k,x_k} \circ \cdots \circ f_{x_1,x_1})(-\infty).$$
 
@@ -98,9 +103,9 @@ affine function can be represented by a matrix
 $$L(\lambda s.~a \cdot s + c) = \begin{bmatrix} a & c \\ 0 & 1 \end{bmatrix},$$
 
 since multiplying it with $(s, 1)$ gives $(a \cdot s + c, 1)$. Composition then
-becomes matrix multiplication, $L(g \circ f) = L(g)\,L(f)$. The same works in the
-tropical semiring, where $0$ is replaced by $-\infty$ (the neutral element of
-$\max$) and $1$ by $0$ (the neutral element of $+$):
+becomes matrix multiplication, $L(g \circ f) = L(g)\,L(f)$. The same works in
+the tropical semiring, where $0$ is replaced by $-\infty$ (the neutral element
+of $\max$) and $1$ by $0$ (the neutral element of $+$):
 
 $$L(f_{a,c}) = \begin{bmatrix} a & c \\ -\infty & 0 \end{bmatrix}.$$
 
@@ -115,10 +120,9 @@ so affine functions stay affine under composition. The bottom row never changes,
 so every function we meet is just a pair $(a, c)$: $a$ is the sum so far and $c$
 is the best suffix so far.
 
-We can now express this in Futhark. Futhark has no `-i32.inf`, but we pretend it
-does, to keep the code close to the math:
+We can now express this in Futhark:
 
-```futhark
+```
 def compose (a1: i32, c1: i32) (a2: i32, c2: i32) : (i32, i32) =
   (a1 + a2, i32.max c2 (c1 + a2))
 
@@ -141,13 +145,134 @@ $$(a_1, b_1) \bowtie (a_2, b_2) = (a_1 \otimes a_2,\; b_1 \oplus a_1 \otimes b_2
 This is a monoid with neutral element $(1, 0)$, and reducing the pairs $(a_k,
 a_k)$ with it gives
 
-$$(a_1, a_1) \bowtie (a_2, a_2) \bowtie \cdots \bowtie (a_n, a_n) \\ = \\
+$$\begin{gathered}
+(a_1, a_1) \bowtie (a_2, a_2) \bowtie \cdots \bowtie (a_n, a_n) \\ = \\
 \big(a_1 \otimes a_2 \otimes \cdots \otimes a_n,\; a_1 \oplus (a_1 \otimes a_2)
 \oplus (a_1 \otimes a_2 \otimes a_3) \oplus \cdots \oplus (a_1 \otimes a_2
-\otimes \cdots \otimes a_n)\big).$$
+\otimes \cdots \otimes a_n)\big).
+\end{gathered}$$
 
 The second component of the result is a reduce of a scan, which is exactly what
 our parallel scan-reduce version of Kadane's algorithm computes. The goal now is
 to see whether this formulation can be expressed as a single monoid using monoid
+composition. Since the scan applies $f_{x_1,x_1}$ first, we take $f \otimes g =
+g \circ f$, and $\oplus$ is the pointwise maximum, $(f \oplus g)(s) =
+\max\{f(s), g(s)\}$.
+
+First of all, both operations are associative and have identity elements.
+Function composition is always associative, with the identity function as its
+identity. The pointwise maximum inherits associativity from $\max$ on numbers,
+with the constant function $\lambda s.~-\infty$ as its identity.
+
+Secondly, we need left distributivity, $f \otimes (g \oplus h) = (f \otimes g)
+\oplus (f \otimes h)$, which in terms of $\circ$ says that function composition
+distributes over the maximum. By the definitions of $\circ$ and $\oplus$, for
+every $s$,
+
+$$\begin{aligned}
+((g \oplus h) \circ f)(s) &= (g \oplus h)(f(s)) \\
+&= \max\{g(f(s)),\, h(f(s))\} \\
+&= \max\{(g \circ f)(s),\, (h \circ f)(s)\} \\
+&= ((g \circ f) \oplus (h \circ f))(s),
+\end{aligned}$$
+
+so $(g \oplus h) \circ f = (g \circ f) \oplus (h \circ f)$, that is, $f \otimes
+(g \oplus h) = (f \otimes g) \oplus (f \otimes h)$. The right-sided law can be
+shown too, but it is not actually needed for monoid composition.
+
+The last property that remains to be shown is right annihilation, $f \otimes
+(\lambda s.~-\infty) = \lambda s.~-\infty$. By the definition of $\circ$, for
+every $s$,
+
+$$((\lambda s.~-\infty) \circ f)(s) = (\lambda s.~-\infty)(f(s)) = -\infty,$$
+
+so $(\lambda s.~-\infty) \circ f = \lambda s.~-\infty$. Left annihilation,
+$(\lambda s.~-\infty) \otimes f = \lambda s.~-\infty$, does not hold in general.
+By the definition of $\circ$, for every $s$,
+
+$$(f \circ (\lambda s.~-\infty))(s) = f((\lambda s.~-\infty)(s)) = f(-\infty),$$
+
+and $f(-\infty)$ is not $-\infty$ in general, for example $f_{x,x}(-\infty) =
+\max\{-\infty + x,\; x\} = x$. Luckily, left annihilation is not needed for
+monoid composition either. Now we can construct the maximum subarray sum monoid
+using the monoid composition rule.
+
+Applying the rule to two pairs of affine functions gives
+
+$$\begin{aligned}
+(f_{a_1,c_1}, f_{b_1,d_1}) \bowtie (f_{a_2,c_2}, f_{b_2,d_2})
+&= (f_{a_1,c_1} \otimes f_{a_2,c_2},\; f_{b_1,d_1} \oplus f_{a_1,c_1} \otimes f_{b_2,d_2}) \\
+&= (f_{a_2,c_2} \circ f_{a_1,c_1},\; f_{b_1,d_1} \oplus (f_{b_2,d_2} \circ f_{a_1,c_1})) \\
+&= (f_{a_1 + a_2,\, \max\{c_2,\, c_1 + a_2\}},\; f_{b_1,d_1} \oplus f_{a_1 + b_2,\, \max\{d_2,\, c_1 + b_2\}}) \\
+&= (f_{a_1 + a_2,\, \max\{c_2,\, c_1 + a_2\}},\; f_{\max\{b_1,\, a_1 + b_2\},\, \max\{d_1,\, d_2,\, c_1 + b_2\}}),
+\end{aligned}$$
+
+where the last step uses that the maximum of two affine functions is again
+affine. For every $s$,
+
+$$\begin{aligned}
+(f_{a,c} \oplus f_{a',c'})(s) &= \max\{f_{a,c}(s),\; f_{a',c'}(s)\} \\
+&= \max\{\max\{s + a,\; c\},\; \max\{s + a',\; c'\}\} \\
+&= \max\{\max\{s + a,\; s + a'\},\; \max\{c,\; c'\}\} \\
+&= \max\{s + \max\{a,\; a'\},\; \max\{c,\; c'\}\} \\
+&= f_{\max\{a,a'\},\, \max\{c,c'\}}(s),
+\end{aligned}$$
+
+where the third step rearranges the terms, since $\max$ is associative and
+commutative, and the fourth step uses that $+$ distributes over $\max$. Writing
+each pair of functions as the four numbers $(a, c, b, d)$, the monoid is
+
+$$(a_1, c_1, b_1, d_1) \bowtie (a_2, c_2, b_2, d_2) = (a_1 + a_2,\;
+\max\{c_2,\, c_1 + a_2\},\; \max\{b_1,\, a_1 + b_2\},\; \max\{d_1,\, d_2,\, c_1 + b_2\}).$$
+
+The neutral element is $(1, 0) = (f_{0,-\infty}, f_{-\infty,-\infty}) = (0,
+-\infty, -\infty, -\infty)$, each input element $x$ becomes $(f_{x,x}, f_{x,x})
+= (x, x, x, x)$, and the answer is the second function applied to $-\infty$,
+which is $f_{b,d}(-\infty) = d$. This is the maximum subarray sum monoid from
+the previous post, with the components in the order $(a, c, b, d)$ instead of
+$(a, b, c, d)$.
+
+In Futhark, again pretending that `-i32.inf` exists, the scan followed by a
+reduce becomes a single reduce:
+
+```
+def mss (a1: i32, c1: i32, b1: i32, d1: i32)
+        (a2: i32, c2: i32, b2: i32, d2: i32) : (i32, i32, i32, i32) =
+  (a1 + a2, i32.max c2 (c1 + a2), i32.max b1 (a1 + b2), i32.max (i32.max d1 d2) (c1 + b2))
+
+def kadane (xs: []i32) : i32 =
+  let (_, _, _, d) = reduce mss (0, -i32.inf, -i32.inf, -i32.inf) (map (\x -> (x, x, x, x)) xs)
+  in d
+```
+
+# Final notes
+
+One thing you might notice is that the monoid composition rule is exactly the
+same as affine function composition formulated with matrix multiplication. This
+was pointed out to me by [Oleg
+Kiselyov](https://okmij.org/ftp/Algorithms/map-monoid-reduce.html), and it is a
+very nice and straightforward way to show that monoid composition is
+associative, through the fact that matrix multiplication is associative. And
+when you multiply out the matrices, you can figure out which properties are
+important for composing the two monoids. This also makes it interesting that a
+scan feeding directly into a reduce can be thought of as affine function
 composition.
 
+I enjoy that the derivation becomes mechanical: you can see how to go from the
+sequential version to the parallel one. On the other hand, you may have less
+intuition for how the parallel version actually works, even though you can
+derive it. In the derivation from my monoid composition blog post, it is
+interesting to observe that you can compute the maximum prefix sum and the
+maximum suffix sum, and then the maximum subarray sum is either the maximum
+subarray sum of one of the two parts, or the maximum suffix sum of the left part
+plus the maximum prefix sum of the right part. I believe that derivation gives a
+much clearer intuition for how the monoid works, but it is much less clear why
+it actually works.
+
+I think it is also interesting to think about what else this approach could be
+applied to. I believe it does not apply to much, since you need to exploit a
+distributive property. Annihilation and identity elements are much less of a
+problem, as I discussed in my previous blog post.
+
+I still believe this kind of proof is worthwhile, even though I do not know how
+generally applicable it is. Hopefully there are other use cases.

@@ -1,6 +1,6 @@
 {
   "title": "A Straightforward Derivation of the Maximum Subarray Sum Monoid",
-  "date": "2026-06-14",
+  "date": "2026-12-06",
   "author": "Lilje Henrich Due",
-  "description": "Some monoids can be composed into a single monoid, allowing a scan feeding into a reduce to be expressed as a single reduce. This turns out to be a useful combinator, with applications in parentheses matching, polynomial evaluation, and the maximum subarray sum problem."
+  "description": "Turning a sequential algorithm into a parallel one often seems to require a clever insight. This post shows how the maximum subarray sum monoid can instead be derived, step by step, from its sequential definition."
 }
