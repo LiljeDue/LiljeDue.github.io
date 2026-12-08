@@ -223,12 +223,12 @@ where the third step rearranges the terms, since $\max$ is associative and
 commutative, and the fourth step uses that $+$ distributes over $\max$. Writing
 each pair of functions as the four numbers $(a, c, b, d)$, the monoid is
 
-$$\begin{aligned}
+$$\begin{gathered}
 (a_1, c_1, b_1, d_1) \bowtie (a_2, c_2, b_2, d_2) \\
 = \\
 (a_1 + a_2,\; \max\{c_2,\, c_1 + a_2\},\; \max\{b_1,\, a_1 + b_2\},\;
 \max\{d_1,\, d_2,\, c_1 + b_2\}).
-\end{aligned}$$
+\end{gathered}$$
 
 The neutral element is $(1, 0) = (f_{0,-\infty}, f_{-\infty,-\infty}) = (0,
 -\infty, -\infty, -\infty)$, each input element $x$ becomes $(f_{x,x}, f_{x,x})
