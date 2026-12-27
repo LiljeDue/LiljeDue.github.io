@@ -3,10 +3,11 @@ that I had an elegant derivation. I think it was good from a data-parallel
 programming perspective, but I believe I have an even more general and elegant
 derivation. This derivation is based on the work of [Sato and
 Iwasaki](https://dl.acm.org/doi/10.1145/1993498.1993554). I am sure that this
-technique has been used before, possibly even before their work. The idea in the Sato and Iwasaki paper is that you can
-take a sequential loop algorithm and rewrite it as matrix multiplication. I am
-not going to follow exactly step by step what they do, but I am going to use a
-similar approach to derive parallel algorithms from sequential ones.
+technique has been used before, possibly even before their work. The idea in the
+Sato and Iwasaki paper is that you can take a sequential loop algorithm and
+rewrite it as matrix multiplication. I am not going to follow exactly step by
+step what they do, but I am going to use a similar approach to derive parallel
+algorithms from sequential ones.
 
 # Maximum Subarray Sum
 
@@ -38,14 +39,13 @@ $$
 
 What Blelloch describes in the paper [Prefix Sums and Their
 Applications](https://www.cs.cmu.edu/~guyb/papers/Ble93.pdf) is that you can
-solve recurrence relations using a prefix sum. What it requires is that you
-have something like a semiring and a recurrence relation that is linear in it,
-which we can bring into homogeneous form. As we saw in the previous blog post,
-maximum and addition form the semiring
-$(\overline{\mathbb{Z}}, \max, +, -\infty, 0)$ where
-$\overline{\mathbb{Z}} = \mathbb{Z} \cup \{-\infty\}$. So now we have to see if
-we can get a homogeneous one. We can start by distributing $+$ over $\max$ in
-$s_i$.
+solve recurrence relations using a prefix sum. What it requires is that you have
+something like a semiring and a recurrence relation that is linear in it, which
+we can bring into homogeneous form. As we saw in the previous blog post, maximum
+and addition form the semiring $(\overline{\mathbb{Z}}, \max, +, -\infty, 0)$
+where $\overline{\mathbb{Z}} = \mathbb{Z} \cup \{-\infty\}$. So now we have to
+see if we can get a homogeneous one. We can start by distributing $+$ over
+$\max$ in $s_i$.
 
 $$
 \begin{aligned}
@@ -67,10 +67,9 @@ $$
 Now we can formulate these two recurrence relations as three recurrence
 relations, which make up our system of homogeneous recurrence relations. We
 introduce a variable $z_i$ with $z_0 = 0$ to handle that some terms do not have
-a variable attached to them. Since $z_i = z_{i-1}$, it stays $0$, so
-$z_{i-1} + x_i = x_i$. Terms that are not used are added with $-\infty$, which
-annihilates $+$ and is the neutral element of $\max$, so they do not change the
-result.
+a variable attached to them. Since $z_i = z_{i-1}$, it stays $0$, so $z_{i-1} +
+x_i = x_i$. Terms that are not used are added with $-\infty$, which annihilates
+$+$ and is the neutral element of $\max$, so they do not change the result.
 
 $$
 \begin{aligned}
@@ -113,11 +112,11 @@ the matrix form and combining them using matrix multiplication. Then we simply
 have to multiply by our initial state $v_0 = \begin{bmatrix} -\infty & -\infty &
 0 \end{bmatrix}^{\top}$.
 
-Multiplying two such matrices gives a matrix of the same form, where five of
-the nine entries are always the same, so we only need to keep track of the
-remaining four: $a$ and $c$ in the first row, and $b$ and $d$ in
-the second. Multiplying two matrices then becomes the same operator on tuples
-$(a, c, b, d)$ as in the previous blog post
+Multiplying two such matrices gives a matrix of the same form, where five of the
+nine entries are always the same, so we only need to keep track of the remaining
+four: $a$ and $c$ in the first row, and $b$ and $d$ in the second. Multiplying
+two matrices then becomes the same operator on tuples $(a, c, b, d)$ as in the
+previous blog post
 
 $$
 \begin{gathered}
@@ -249,8 +248,8 @@ $$
 \end{aligned}
 $$
 
-So annihilation is what resets the segment: the coefficient
-$\alpha_i = -\infty$ throws away the old length $s_{i-1}$.
+So annihilation is what resets the segment: the coefficient $\alpha_i = -\infty$
+throws away the old length $s_{i-1}$.
 
 Now we can substitute $s_i$ into $m_i$:
 
@@ -283,16 +282,14 @@ So instead of keeping track of $e$ separately, we define a semiring of pairs
 (length, position). Let $G = \mathbb{Z}^2$ with componentwise addition and the
 lexicographic order, so $(a, b) < (c, d)$ if $a < c$, or $a = c$ and $b < d$.
 Adding the same pair to both sides of an inequality preserves it, so addition
-distributes over the lexicographic maximum, and
-$(\overline{G}, \max, +, -\infty, (0, 0))$, where
-$\overline{G} = G \cup \{-\infty\}$, is a semiring. We write
-$\mathbf{0} = (0, 0)$ for its multiplicative unit. Everything we have done so
-far only used the semiring laws, so it carries over to $\overline{G}$.
+distributes over the lexicographic maximum, and $(\overline{G}, \max, +,
+-\infty, (0, 0))$, where $\overline{G} = G \cup \{-\infty\}$, is a semiring. We
+write $\mathbf{0} = (0, 0)$ for its multiplicative unit. Everything we have done
+so far only used the semiring laws, so it carries over to $\overline{G}$.
 
-Now $s_i$ becomes the pair (length of the segment ending at $i$, $i$).
-Extending a segment adds one element and moves one position, so it adds
-$(1, 1)$, while starting a new segment or breaking one sets the pair
-directly:
+Now $s_i$ becomes the pair (length of the segment ending at $i$, $i$). Extending
+a segment adds one element and moves one position, so it adds $(1, 1)$, while
+starting a new segment or breaking one sets the pair directly:
 
 $$
 \begin{aligned}
@@ -309,9 +306,9 @@ $$
 \end{aligned}
 $$
 
-Since $s_{i-1}$ carries the position $i - 1$, adding $(1, 1)$ gives exactly
-the position $i$. Just like before we introduce $z_i$ with $z_0 = \mathbf{0}$
-to get a system of homogeneous recurrence relations.
+Since $s_{i-1}$ carries the position $i - 1$, adding $(1, 1)$ gives exactly the
+position $i$. Just like before we introduce $z_i$ with $z_0 = \mathbf{0}$ to get
+a system of homogeneous recurrence relations.
 
 $$
 \begin{aligned}
@@ -335,18 +332,18 @@ $$
   \begin{bmatrix} s_{i-1} \\ m_{i-1} \\ z_{i-1} \end{bmatrix}.
 $$
 
-This is the same form as the matrix for Kadane's algorithm, so once again we
-can perform a parallel map-reduce, mapping each $x_i$ to its $\alpha_i$ and
-$\gamma_i$, and then multiply by the initial state
-$v_0 = \begin{bmatrix} \mathbf{0} & \mathbf{0} & \mathbf{0} \end{bmatrix}^{\top}$.
+This is the same form as the matrix for Kadane's algorithm, so once again we can
+perform a parallel map-reduce, mapping each $x_i$ to its $\alpha_i$ and
+$\gamma_i$, and then multiply by the initial state $v_0 = \begin{bmatrix}
+\mathbf{0} & \mathbf{0} & \mathbf{0} \end{bmatrix}^{\top}$.
 
 $$
   v_n = \bigl( A_n \otimes A_{n-1} \otimes \cdots \otimes A_2 \otimes A_1 \bigr) \otimes v_0 .
 $$
 
 The second entry of $v_n$ is $m_n = (L, r)$. If $L > 0$, the longest satisfying
-segment has length $L$ and ends at position $r$, so it covers the positions
-$r - L + 1, \dots, r$.
+segment has length $L$ and ends at position $r$, so it covers the positions $r -
+L + 1, \dots, r$.
 
 Since the matrix has the same form, we can also use the same operator $\bowtie$,
 now on tuples of pairs. Each $x_i$ maps to $(\alpha_i, \gamma_i, \alpha_i,
@@ -358,12 +355,11 @@ $$
 $$
 
 As a side note, the same trick also works for Kadane's algorithm. Here the sum
-and the end of a
-segment do not determine where it starts, so we also need its length, and we
-use triples (sum, length, position) in the semiring
+and the end of a segment do not determine where it starts, so we also need its
+length, and we use triples (sum, length, position) in the semiring
 $(\overline{G}, \max, +, -\infty, (0, 0, 0))$ with $G = \mathbb{Z}^3$ and
-$\overline{G} = G \cup \{-\infty\}$. Extending a segment adds
-$(x_i, 1, 1)$, and starting a new one sets $(x_i, 1, i)$:
+$\overline{G} = G \cup \{-\infty\}$. Extending a segment adds $(x_i, 1, 1)$, and
+starting a new one sets $(x_i, 1, i)$:
 
 $$
 \begin{aligned}
@@ -374,17 +370,16 @@ $$
 \end{aligned}
 $$
 
-This gives the same matrix as before with $\alpha_i = (x_i, 1, 1)$,
-$\gamma_i = (x_i, 1, i)$ and $\mathbf{0} = (0, 0, 0)$, and the initial state
-$v_0 = \begin{bmatrix} -\infty & -\infty & \mathbf{0} \end{bmatrix}^{\top}$.
-Then $m_n = (S, L, r)$, where $S$ is the maximum sum, achieved by the segment
-covering the positions $r - L + 1, \dots, r$. Ties are broken in the order of
-the components: the largest sum, then the longest segment, then the rightmost
-one.
+This gives the same matrix as before with $\alpha_i = (x_i, 1, 1)$, $\gamma_i =
+(x_i, 1, i)$ and $\mathbf{0} = (0, 0, 0)$, and the initial state $v_0 =
+\begin{bmatrix} -\infty & -\infty & \mathbf{0} \end{bmatrix}^{\top}$. Then $m_n
+= (S, L, r)$, where $S$ is the maximum sum, achieved by the segment covering the
+positions $r - L + 1, \dots, r$. Ties are broken in the order of the components:
+the largest sum, then the longest segment, then the rightmost one.
 
-In Futhark, the longest satisfying segment becomes the following, where the
-pair `(i64.lowest, i64.lowest)` plays the role of $-\infty$. Since the positions
-in the pairs count from $1$ like $x_i$, the last line converts them back to the
+In Futhark, the longest satisfying segment becomes the following, where the pair
+`(i64.lowest, i64.lowest)` plays the role of $-\infty$. Since the positions in
+the pairs count from $1$ like $x_i$, the last line converts them back to the
 start and end in `xs`:
 
 ```
@@ -422,10 +417,10 @@ def lssp [n] (pred1: i32 -> bool) (pred2: i32 -> i32 -> bool)
   in if len > 0 then (r - len, r - 1) else (0, -1)  -- start and end in xs
 ```
 
-For this problem the operator can be simplified further. Since every
-$\alpha_i$ is either $(1, 1)$ or $-\infty$, most of the entries are determined
-by the length of the segment, so a smaller tuple is enough, but we will not
-derive that here.
+For this problem the operator can be simplified further. Since every $\alpha_i$
+is either $(1, 1)$ or $-\infty$, most of the entries are determined by the
+length of the segment, so a smaller tuple is enough, but we will not derive that
+here.
 
 # A Moving Average of a Moving Average
 
@@ -466,11 +461,11 @@ Here $y_i$ is the first moving average and $w_i$ the second, and as before $x_i$
 is the element `xs[i-1]`. Elements before the start of the array count as $0$,
 so $x_j = 0$ and $y_j = 0$ for $j \le 0$.
 
-We cannot turn these into homogeneous recurrence relations directly. The
-problem is that $w_i$ needs the value $y_{i-l}$, which is not a constant known
-ahead but a value of the recurrence from $l$ steps back, so it would either have
-to be passed along or we would need two passes to compute $w_i$. The solution is
-to keep track of the difference $e_i = y_i - y_{i-l}$ instead, so that
+We cannot turn these into homogeneous recurrence relations directly. The problem
+is that $w_i$ needs the value $y_{i-l}$, which is not a constant known ahead but
+a value of the recurrence from $l$ steps back, so it would either have to be
+passed along or we would need two passes to compute $w_i$. The solution is to
+keep track of the difference $e_i = y_i - y_{i-l}$ instead, so that
 
 $$
   w_i = w_{i-1} + \frac{e_i}{l} .
@@ -484,8 +479,8 @@ $$
 $$
 
 Both differences are given by the recurrence relation for $y$, the first at
-position $i$ and the second at position $i - l$. This also holds when
-$i - l \le 0$, since everything before the start of the array is $0$. So
+position $i$ and the second at position $i - l$. This also holds when $i - l \le
+0$, since everything before the start of the array is $0$. So
 
 $$
 \begin{aligned}
@@ -494,9 +489,8 @@ $$
 \end{aligned}
 $$
 
-Now the only values from steps back are values of the input, which are
-constants known ahead. To collect the divisions in one place, we write
-$U_i = e_i / l$ and
+Now the only values from steps back are values of the input, which are constants
+known ahead. To collect the divisions in one place, we write $U_i = e_i / l$ and
 
 $$
   u_i = \frac{x_i - x_{i-k} - x_{i-l} + x_{i-k-l}}{kl} ,
@@ -549,8 +543,7 @@ $$
 
 Since we want the moving average at every position, we use a scan instead of a
 reduce. Each prefix product $A_i \cdots A_2 A_1$ applied to the initial state
-$v_0 = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}^{\top}$ gives us $U_i$ and
-$w_i$.
+$v_0 = \begin{bmatrix} 0 & 0 & 1 \end{bmatrix}^{\top}$ gives us $U_i$ and $w_i$.
 
 Again only some of the entries change when we multiply two of these matrices,
 this time three of them:
@@ -576,22 +569,22 @@ $$
 with the neutral element $(0, 0, 0)$, where $t$ counts the elements. The third
 component of the $i$-th result of the scan is $w_i$, so the whole computation is
 a map followed by a scan. Interestingly, the matrix has the same form as the one
-for Kadane's algorithm, just in a different semiring and with the top-left
-entry fixed at $1$.
+for Kadane's algorithm, just in a different semiring and with the top-left entry
+fixed at $1$.
 
 Since everything is linear in the input, the division by $kl$ can also be moved
-to the end. If we leave it out of $u_i$ and map each position $i$ to
-$(1, x_i - x_{i-k} - x_{i-l} + x_{i-k-l}, x_i - x_{i-k} - x_{i-l} + x_{i-k-l})$
-instead, the scan computes $kl \cdot w_i$, and we divide once afterwards. For
-integer input, the scan then only adds integers.
+to the end. If we leave it out of $u_i$ and map each position $i$ to $(1, x_i -
+x_{i-k} - x_{i-l} + x_{i-k-l}, x_i - x_{i-k} - x_{i-l} + x_{i-k-l})$ instead,
+the scan computes $kl \cdot w_i$, and we divide once afterwards. For integer
+input, the scan then only adds integers.
 
 One thing to be aware of is precision. With floating-point input, the scans can
 accumulate more rounding error than the sequential implementation, while for
 integer input this is not a problem if the division is done at the end.
 
-I believe this can also be generalized to any number of stacked moving
-averages, but I do not consider it essential for this blog post, so I will not
-dive into it.
+I believe this can also be generalized to any number of stacked moving averages,
+but I do not consider it essential for this blog post, so I will not dive into
+it.
 
 In Futhark, the moving average of a moving average becomes:
 
