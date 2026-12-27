@@ -572,6 +572,15 @@ a map followed by a scan. Interestingly, the matrix has the same form as the one
 for Kadane's algorithm, just in a different semiring and with the top-left entry
 fixed at $1$.
 
+Compared to computing the two moving averages with two scans, this saves
+writing the first moving average to memory. Both versions read four values per
+element: the map reads the input at the offsets $x_i$, $x_{i-k}$, $x_{i-l}$ and
+$x_{i-k-l}$, while the two scans read $x_i$ and $x_{i-k}$, and then $y_i$ and
+$y_{i-l}$. So if every read goes to memory, the single scan does one write less
+per element. When $k$ and $l$ are small, the elements at the offsets were read
+recently and are likely still in the cache, and the single scan then also saves
+reading the first moving average back, so it moves about half as much data.
+
 Since everything is linear in the input, the division by $kl$ can also be moved
 to the end. If we leave it out of $u_i$ and map each position $i$ to $(1, x_i -
 x_{i-k} - x_{i-l} + x_{i-k-l}, x_i - x_{i-k} - x_{i-l} + x_{i-k-l})$ instead,
