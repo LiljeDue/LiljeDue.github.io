@@ -1,6 +1,6 @@
 {
   "title": "From Sequential to Parallel Maximum Subarray Sum 2: Electric Boogaloo",
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "author": "Lilje Henrich Due",
   "description": "Deriving parallel algorithms from sequential loops by rewriting them as matrix multiplication over a semiring, applied to the maximum subarray sum, the longest satisfying segment and a moving average of a moving average."
 }
